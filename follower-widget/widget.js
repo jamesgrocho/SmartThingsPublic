@@ -17,19 +17,22 @@ const SIDES = [
 const HOUR = 3600000, EVERY = 60;
 const PERIODS = { "24 hours": 24, "7 days": 168, "30 days": 720 };
 
-const GROUND = "#000000", DISC = "#2E2E2E", INK = "#FFFFFF", GRAY = "#FFFFFFB8", MUTED = "#FFFFFF9E", ACCENT = INK, NET = "#FFFFFF40";
+// Side 0 is black on white, side 1 white on black.
+const GROUND = "#000000", INK = "#FFFFFF", GRAY = "#FFFFFFB8", MUTED = "#FFFFFF9E";
+const LOOK = [{ ground: "#FFFFFF", ink: "#000000", gray: "#000000B8", muted: "#000000A3" }, { ground: GROUND, ink: INK, gray: GRAY, muted: MUTED }];
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" }, LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const t = (s, font, weight = "regular", o = {}) => Text(String(s), { font, weight, color: INK, lineLimit: 1, ...o });
 
-// The 2 profile photos, traced into black and white outlines (0 to 1000 in each direction, "|" between outlines).
+// The 2 profile photos, traced into flat shapes (0 to 1000 in each direction, "|" between outlines).
 // A widget with a connector cannot load pictures from the web. A new photo needs a new trace.
 const outline = text => text.split("|").flatMap(part => { const v = part.split(" ").map(x => x / 1000), d = []; for (let i = 0; i < v.length; i += 2) d.push([i ? "L" : "M", v[i], v[i + 1]]); return [...d, ["Z"]]; });
-const HEAD = [["M", 1, 0.5], ["A", 0.5, 0.5, 0.5, 0, 360], ["Z"], ...outline("423 56 380 73 365 73 336 92 322 92 296 137 260 160 260 178 230 220 217 262 217 318 225 368 235 397 266 451 283 501 303 535 304 551 297 580 281 607 165 725 144 756 163 769 263 815 439 920 494 939 550 947 577 946 594 938 593 920 572 870 524 789 526 761 587 670 610 670 668 687 690 685 706 673 714 652 712 621 726 592 701 544 702 502 719 473 754 455 763 432 759 398 789 382 792 362 752 316 724 296 725 276 719 251 667 168 670 160 685 158 688 152 680 129 645 97 626 94 618 83 528 61 481 53 452 58")];
-const WAVES = outline("439 980 430 999 353 999 372 969 419 952 443 926 486 942|244 865 218 876 143 885 140 923 152 968 133 999 0 999 0 944 73 939 94 918 91 856 101 836 194 835 217 798 243 812|681 690 716 681 725 744 744 763 833 757 844 775 844 839 859 849 896 846 978 801 999 799 999 929 990 923 978 874 957 859 830 898 805 890 798 880 798 800 784 792 708 792 694 776 704 738 699 715 684 704 646 702 624 682|789 541 830 592 844 594 877 580 906 550 932 548 968 603 999 606 999 661 957 661 922 596 898 597 827 637 789 581 773 577 732 588 726 578|50 501 70 496 124 443 138 446 170 484 187 490 254 457 269 467 275 492 236 487 208 520 184 530 121 489 65 554 45 557 0 517 0 456|999 403 972 401 922 368 894 388 862 448 841 449 798 422 772 427 763 399 785 390 836 415 849 411 868 390 883 339 900 323 958 347 999 341|891 60 904 135 900 169 864 179 810 179 795 202 798 260 790 276 763 283 730 273 727 255 760 249 771 231 765 149 834 143 859 124 858 76 836 0 903 0|525 22 538 0 611 0 600 19 536 58 487 46|48 0 60 44 80 73 100 80 150 74 180 89 187 108 175 138 177 175 204 193 240 190 236 207 225 215 150 224 135 200 143 154 126 123 28 122 0 77 0 0");
+const HEAD = outline("423 56 380 73 365 73 336 92 322 92 296 137 260 160 260 178 230 220 217 262 217 318 225 368 235 397 266 451 283 501 303 535 304 551 297 580 281 607 165 725 144 756 163 769 263 815 439 920 494 939 550 947 577 946 594 938 593 920 572 870 524 789 526 761 587 670 610 670 668 687 690 685 706 673 714 652 712 621 726 592 701 544 702 502 719 473 754 455 763 432 759 398 789 382 792 362 752 316 724 296 725 276 719 251 667 168 670 160 685 158 688 152 680 129 645 97 626 94 618 83 528 61 481 53 452 58");
+const PINK = [outline("632 920 597 968 594 999 515 999 551 952 597 938 582 876 629 894|368 908 360 924 342 938 283 955 272 972 275 999 223 999 204 955 209 930 228 918 275 916 302 904 310 877 300 844 352 875|567 764 580 780 577 795 553 825 527 773 537 751|594 676 592 703 601 720 661 742 652 796 658 821 747 841 751 859 736 910 743 936 801 941 882 923 914 935 924 956 925 999 851 999 838 981 816 975 717 981 674 966 669 946 699 878 680 860 633 853 609 839 606 814 627 766 615 751 562 725 580 679|208 679 187 682 170 695 166 719 141 754 158 772 153 783 130 787 84 772 53 774 39 807 32 858 0 871 0 730 34 711 90 737 114 737 131 721 143 658 158 639 227 657|769 618 788 669 807 681 831 678 874 654 897 656 927 726 947 734 999 704 999 746 936 784 904 792 886 768 874 705 847 702 797 724 775 722 763 708 757 663 737 646 719 644 715 626|281 604 247 637 255 595 268 584 284 586|295 562 251 553 222 603 206 614 150 589 133 593 120 609 103 659 86 678 69 677 21 644 0 641 0 580 44 617 64 622 83 612 110 554 129 542 187 572 208 568 249 522 300 544|999 538 978 531 951 495 932 484 911 490 879 531 856 546 839 541 799 500 784 501 740 534 722 532 703 510 709 496 734 504 752 499 792 464 811 469 844 499 867 499 905 445 925 429 999 472|23 302 39 351 60 378 83 379 149 347 164 355 193 405 232 402 241 420 192 448 171 433 147 395 129 392 66 436 45 435 27 413 11 373 0 366 0 290"), outline("59 176 84 182 94 202 96 256 113 273 185 260 209 265 220 363 205 361 190 313 170 298 151 299 102 322 77 318 62 292 56 243 31 227 0 235 0 188|999 118 988 124 976 155 976 250 964 280 938 286 895 270 874 271 858 289 853 335 839 358 818 364 792 353 761 318 807 324 822 315 833 243 842 228 874 225 914 237 938 220 946 184 943 81 956 60 999 45|805 62 802 83 774 103 716 110 712 138 728 199 721 211 702 218 684 188 690 158 685 132 659 97 685 75 730 70 746 57 749 30 734 0 781 0|674 33 612 59 598 74 542 61 553 45 601 21 613 0 679 0|404 59 344 77 378 32 384 0 458 0|289 0 310 30 281 99 296 125 293 137 262 153 236 141 228 118 249 73 239 42 226 35 154 31 134 16 131 0")], BLUE = [outline("445 977 431 999 351 999 368 971 418 949 438 924 489 943|251 856 244 867 217 878 158 879 144 888 141 917 153 970 138 999 0 999 0 941 70 938 91 918 88 855 100 833 193 833 209 795 246 810|668 689 719 681 728 702 728 742 745 762 833 754 845 773 844 835 857 847 894 845 977 800 999 797 999 932 990 926 977 876 955 861 828 900 803 892 796 876 798 801 786 794 705 792 693 776 699 718 682 705 640 702 622 680|789 539 806 551 828 588 847 593 906 549 931 546 971 602 999 605 999 663 978 669 956 664 920 597 897 599 826 638 811 626 789 583 769 579 732 592 723 574|48 500 67 496 124 442 141 446 186 489 199 487 240 457 260 455 278 495 237 489 208 522 188 532 120 491 66 556 45 558 0 520 0 451|999 406 975 404 918 371 897 388 861 450 839 450 803 426 767 426 761 397 789 385 835 412 851 408 868 387 882 337 900 322 919 324 963 347 999 334|892 48 906 137 901 170 879 180 809 182 798 199 800 258 792 278 769 285 731 278 724 255 759 248 769 230 760 164 764 147 831 141 857 124 856 77 834 0 906 0|536 0 612 0 601 20 536 60 484 48|49 0 61 42 83 73 152 74 179 86 188 111 177 138 178 174 202 190 245 185 234 211 179 225 147 225 134 205 141 158 126 127 92 120 39 128 22 120 0 82 0 0")];
 const MOON = outline("531 81 585 91 637 106 716 144 749 167 781 194 810 224 834 255 876 327 898 390 909 442 914 490 910 553 891 632 874 676 856 710 810 775 778 807 746 834 685 873 626 897 565 913 530 918 459 918 427 914 369 900 330 885 289 865 240 831 242 828 316 840 358 840 446 825 438 838 438 843 442 849 456 856 474 856 493 853 511 844 521 834 517 822 502 815 482 815 478 811 544 771 568 751 605 711 641 656 658 618 667 588 677 539 678 461 665 401 650 359 624 312 602 282 568 246 533 219 500 198 469 183 424 167 380 159 297 159 253 168 244 167 246 162 275 143 344 109 410 89 458 81|721 796 688 810 664 828 659 835 660 841 671 844 699 833 725 814 731 805 730 799|717 647 702 650 687 658 672 672 661 688 656 708 658 723 666 732 686 734 693 732 720 713 731 696 739 678 738 661 731 652|864 568 856 574 841 600 836 617 836 631 842 642 854 638 873 615 880 591 881 577 873 567|720 419 708 430 699 447 698 471 703 487 714 500 729 509 750 510 766 504 782 488 787 475 788 455 782 438 770 424 758 416 740 412|775 260 775 272 789 298 810 318 827 324 835 322 839 315 839 309 824 280 805 261 791 254 780 254|580 228 583 245 590 256 609 273 623 280 650 285 664 280 673 272 675 261 670 245 645 220 628 212 608 208 592 214 584 220|546 130 551 135 582 146 615 147 624 141 616 129 594 121 554 118 545 124");
-const photo = (side, size, o = {}) => ZStack({ width: size, height: size, clip: "circle", label: side ? "Dream Pickleball" : "NonnyChonger", ...o }, side
-  ? [Circle({ fill: DISC, width: size, height: size }), Path({ d: MOON, fill: INK, width: size, height: size })]
-  : [Path({ d: HEAD, fill: INK, width: size, height: size }), Path({ d: WAVES, fill: "#ABABAB", width: size, height: size })]);
+const shape = (d, size, fill) => Path({ d, fill, width: size, height: size });
+const LIME = "#D7EC2C";
+const photo = (side, size) => ZStack({ width: size, height: size, clip: "circle", label: side ? "Dream Pickleball" : "NonnyChonger" }, Circle({ fill: side ? "#383844" : "#16EC12", width: size, height: size }),
+  side ? shape(MOON, size, LIME) : [PINK.map(d => shape(d, size, "#E944CB")), BLUE.map(d => shape(d, size, "#3A42DE")), shape(HEAD, size, "#000000")]);
 
 // A platform that fails keeps its last count. No count at all is another shape: throw.
 const take = (s, side, r, now) => {
@@ -65,39 +68,45 @@ const view = ctx => {
 };
 const num = (ctx, n) => n == null ? "–" : new Intl.NumberFormat(ctx.locale, n >= 1e5 ? { notation: "compact", maximumFractionDigits: 1 } : {}).format(n);
 const plus = (ctx, n) => n == null ? "–" : (n < 0 ? "−" : "+") + new Intl.NumberFormat(ctx.locale, Math.abs(n) >= 1000 ? { notation: "compact", maximumFractionDigits: 1 } : {}).format(Math.abs(n));
-const gainText = (ctx, n, font, o = {}) => t(plus(ctx, n), font, n > 0 ? "semibold" : "regular", { color: n > 0 ? ACCENT : MUTED, monospacedDigit: true, contentTransition: "numericText", ...o });
+const gainText = (ctx, n, font, side, o = {}) => t(plus(ctx, n), font, n > 0 ? "semibold" : "regular", { color: n > 0 ? LOOK[side].ink : LOOK[side].muted, monospacedDigit: true, contentTransition: "numericText", ...o });
 
-const refreshKey = () => Button({ action: "refresh" }, Icon("arrow-clockwise", { label: "Refresh", font: 17, color: GRAY, width: 32, height: 32, frameAlign: "trailing" }));
-const loadKey = pending => Button({ action: "refresh" }, t(pending ? "Tap again" : "Load", 13, "semibold", { color: GROUND, width: 88, height: 32, background: INK, clip: "capsule" }));
-// 32 tall in each state: what the gains cover, the age if the data is old, and Refresh.
-const status = (ctx, v, align, font = 13) => {
+const refreshKey = (side = 0) => Button({ action: "refresh" }, Icon("arrow-clockwise", { label: "Refresh", font: 17, color: LOOK[side].gray, width: 32, height: 32, frameAlign: "trailing" }));
+const loadKey = (pending, side = 0) => Button({ action: "refresh" }, t(pending ? "Tap again" : "Load", 13, "semibold", { color: LOOK[side].ground, width: 88, height: 32, background: LOOK[side].ink, clip: "capsule" }));
+// 32 tall in each state: what the gains cover (if no chip says it), the age if the data is old, and Refresh.
+const status = (ctx, v, align, caption = true) => {
   const s = ctx.state, pending = s.tapUntil > ctx.now, ready = s.got.every(Boolean), tap = !!s.byTap;
   if (pending || (tap && !ready)) return HStack({ height: 32, maxWidth: "infinity", frameAlign: align }, loadKey(pending));
   const oldest = Math.min(...s.got.filter(Boolean)), age = ready && (tap || ctx.now - oldest > 2 * EVERY * 60000);
   const side = { textAlign: align, maxWidth: "infinity", frameAlign: align };
   return HStack({ height: 32, spacing: 0, maxWidth: "infinity" },
-    VStack({ align, spacing: 0, maxWidth: "infinity", frameAlign: align }, t(v.caption, font, "regular", { color: GRAY, ...side }), age ? Text({ date: oldest, style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, ...side }) : null),
+    VStack({ align, spacing: 0, maxWidth: "infinity", frameAlign: align }, caption ? t(v.caption, 13, "regular", { color: LOOK[0].gray, ...side }) : null, age ? Text({ date: oldest, style: "relative" }, { font: 13, color: LOOK[0].muted, lineLimit: 1, ...side }) : null),
     refreshKey());
 };
-const rowOf = (ctx, v, i, font, height, wCount, wGain) => HStack({ height, spacing: 0, ...LEFT },
-  t(ACCOUNTS[i].name, font, "regular", { color: GRAY, ...LEFT }),
-  t(num(ctx, ctx.state.n[i]), font, "semibold", { monospacedDigit: true, contentTransition: "numericText", width: wCount, frameAlign: "trailing" }),
-  gainText(ctx, v.gain[i], font, { width: wGain, frameAlign: "trailing", minScale: 0.7 }));
+const rowOf = (ctx, v, i, font, height, wCount, wGain) => { const side = ACCOUNTS[i].side; return HStack({ height, spacing: 0, ...LEFT },
+  t(ACCOUNTS[i].name, font, "regular", { color: LOOK[side].gray, ...LEFT }),
+  t(num(ctx, ctx.state.n[i]), font, "semibold", { color: LOOK[side].ink, monospacedDigit: true, contentTransition: "numericText", width: wCount, frameAlign: "trailing" }),
+  gainText(ctx, v.gain[i], font, side, { width: wGain, frameAlign: "trailing", minScale: 0.7 })); };
 const rows = (side, make) => ACCOUNTS.map((a, i) => (a.side === side ? make(i) : null));
-const head = (ctx, v, side) => HStack({ spacing: 12, height: 60 }, photo(side, 48), VStack({ align: "leading", spacing: 4, height: 60 }, t(SIDES[side].name, 15, "semibold"),
-  HStack({ align: "baseline", spacing: 8 }, t(num(ctx, v.sum(ctx.state.n, side)), 28, "bold", { contentTransition: "numericText", accentable: true }), gainText(ctx, v.sum(v.gain, side), 20))));
-const linked = (ctx, v, side) => VStack({ spacing: 0 }, rows(side, i => Link(ACCOUNTS[i].url, rowOf(ctx, v, i, 15, 32, 80, 68))));
-// The 2 channels, as in large: 318 tall, the line at y = 163 of the widget.
-const channels = (ctx, v, own = true) => VStack({ align: "leading", spacing: 0, height: 318, ...LEFT },
-  ZStack({ align: "topTrailing", height: 60, ...LEFT }, HStack({ height: 60, ...LEFT }, head(ctx, v, 0)), own ? HStack({ width: 140 }, status(ctx, v, "trailing", 15)) : null), Spacer({ minLength: 0, height: 8 }), linked(ctx, v, 0),
-  Spacer({ minLength: 0 }), head(ctx, v, 1), Spacer({ minLength: 0, height: 8 }), linked(ctx, v, 1));
-const platforms = (ctx, big, corner) => {
-  const s = ctx.state, by = ["Facebook", "TikTok", "YouTube"].map(name => ({ name, n: s.n.reduce((a, n, i) => (ACCOUNTS[i].name === name && n != null ? (a ?? 0) + n : a), null) }));
-  const top = Math.max(1, ...by.map(b => b.n ?? 0)), bar = big ? 16 : 10;
-  return VStack({ align: "leading", spacing: big ? 0 : 14, ...LEFT, ...(big ? { height: 318 } : {}) }, HStack({ align: "top", spacing: 8, ...LEFT }, t("By platform", 17, "semibold", { fixedSize: true }), corner),
-    by.map(b => [big ? Spacer({ minLength: 0 }) : null, VStack({ align: "leading", spacing: big ? 10 : 6 },
-      HStack({ align: "baseline" }, t(b.name, 15, "regular", { color: GRAY, ...LEFT }), t(num(ctx, b.n), big ? 28 : 15, big ? "bold" : "semibold", { contentTransition: "numericText" })),
-      Progress({ value: b.n ?? 0, total: top, style: "linear", tint: ACCENT, height: bar, maxWidth: "infinity" }))]).flat());
+
+// Large and up: 1 poster for each channel. Its logo is drawn big, and each count stands right under its platform.
+const chip = (ctx, v, side) => { const g = v.sum(v.gain, side), L = LOOK[side];
+  return t(g == null ? v.caption : plus(ctx, g) + " in " + v.time, 13, "semibold", { color: L.ground, background: L.ink, cornerRadius: 8, height: 24, padding: { horizontal: 8 }, contentTransition: "numericText" }); };
+const poster = (ctx, v, side, w, h, top, art) => { const L = LOOK[side];
+  return ZStack({ align: "topLeading", width: w, height: h, frameAlign: "topLeading", background: L.ground },
+    ZStack({ width: art.size, height: art.size, offset: { x: art.x, y: art.y } }, side ? shape(MOON, art.size, LIME) : photo(0, art.size)),
+    VStack({ align: "leading", spacing: 0, padding: { top, leading: 20 }, height: h, width: w, frameAlign: "topLeading" },
+      HStack({ spacing: 8, height: 24 }, t(SIDES[side].name, 15, "semibold", { color: L.ink }), chip(ctx, v, side)),
+      t(num(ctx, v.sum(ctx.state.n, side)), 48, "bold", { color: L.ink, height: 58, contentTransition: "numericText", accentable: true }),
+      HStack({ spacing: 0 }, rows(side, i => Link(ACCOUNTS[i].url, VStack({ align: "leading", spacing: 6, width: i === 2 ? 114 : 94, height: 46, frameAlign: "leading" },
+        t(ACCOUNTS[i].name, 15, "regular", { color: L.gray }), HStack({ spacing: 4 }, t(num(ctx, ctx.state.n[i]), 15, "bold", { color: L.ink, contentTransition: "numericText" }), gainText(ctx, v.gain[i], 15, side, v.gain[i] > 0 ? { weight: "bold" } : {}))))))));
+};
+// 1 bar, split by platform.
+const mix = (ctx, w) => {
+  const s = ctx.state, FILL = ["#FFFFFF", "#9A9A9A", "#5E5E5E"], by = ["Facebook", "TikTok", "YouTube"].map((name, k) => ({ name, fill: FILL[k], n: s.n.reduce((a, n, i) => (ACCOUNTS[i].name === name && n != null ? (a ?? 0) + n : a), null) }));
+  const all = by.reduce((a, b) => a + (b.n ?? 0), 0), room = w - 8;
+  return VStack({ align: "leading", spacing: 12, ...LEFT }, t("Where they follow you", 15, "semibold"),
+    HStack({ spacing: 4, height: 32, ...LEFT }, by.map(b => RoundedRectangle({ radius: 6, fill: b.fill, height: 32, width: all ? Math.max(6, (room - 6) * (b.n ?? 0) / all) : room / 3 }))),
+    HStack({ spacing: 0 }, by.map(b => VStack({ align: "leading", spacing: 6, width: w / 3 }, HStack({ spacing: 6 }, Circle({ fill: b.fill, width: 8, height: 8 }), t(b.name, 15, "regular", { color: GRAY })), t(num(ctx, b.n), 17, "bold", { contentTransition: "numericText" })))));
 };
 
 widget = {
@@ -123,33 +132,34 @@ widget = {
   actions: { async refresh(ctx) { ctx.isTap = true; return widget.load(ctx); } },
   render(ctx) {
     const v = view(ctx), f = ctx.family, W = ctx.width, H = ctx.height, s = ctx.state;
-    const root = (...kids) => ZStack({ align: "topLeading", containerBackground: { linear: [GROUND, GROUND] }, tint: ACCENT, color: INK, fullBleed: true, padding: 0, ...FULL }, kids);
+    const root = (...kids) => ZStack({ align: "topLeading", containerBackground: { linear: [GROUND, GROUND] }, tint: INK, color: INK, fullBleed: true, padding: 0, ...FULL }, kids);
     const block = (x, y, w, h, fill) => Rectangle({ fill, width: w, height: h, offset: { x, y } });
     if (f === "small") {
       const pending = s.tapUntil > ctx.now, tap = !!s.byTap, ready = s.got.every(Boolean), keyed = side => side === 0 && (pending || (tap && !ready));
       const line = (text, o) => t(text, 13, "regular", { color: GRAY, ...LEFT, ...o });
       const half = side => { const total = num(ctx, v.sum(s.n, side)), g = v.sum(v.gain, side);
-        const words = VStack({ align: "leading", spacing: 4, height: 58, ...LEFT }, line(SIDES[side].name), keyed(side) ? loadKey(pending) : [
-          t(tap && g != null ? total + "  " + plus(ctx, g) : total, 15, "bold", { contentTransition: "numericText", accentable: true, ...LEFT }),
-          tap && ready ? (side ? Text({ date: Math.min(...s.got), style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, ...LEFT }) : line(v.caption))
-            : line(g == null ? v.caption : plus(ctx, g) + " in " + v.time, { color: g > 0 ? ACCENT : GRAY, contentTransition: "numericText" })]);
+        const words = VStack({ align: "leading", spacing: 4, height: 58, ...LEFT }, line(SIDES[side].name, { color: LOOK[1].gray }), keyed(side) ? loadKey(pending, 1) : [
+          t(tap && g != null ? total + "  " + plus(ctx, g) : total, 15, "bold", { color: LOOK[1].ink, contentTransition: "numericText", accentable: true, ...LEFT }),
+          tap && ready ? (side ? Text({ date: Math.min(...s.got), style: "relative" }, { font: 13, color: MUTED, lineLimit: 1, ...LEFT }) : line(v.caption, { color: LOOK[1].gray }))
+            : line(g == null ? v.caption : plus(ctx, g) + " in " + v.time, { color: g > 0 ? LOOK[1].ink : LOOK[1].gray, contentTransition: "numericText" })]);
         return ZStack({ align: "bottomTrailing", height: 58, ...LEFT }, words, side === 0 && (tap || pending) ? null : photo(side, 34)); };
-      return root(block(20, 81, W - 40, 1, NET),
+      return root(block(20, 81, W - 40, 1, "#FFFFFF40"),
         VStack({ align: "leading", spacing: 6, padding: 20, ...FULL }, half(0), half(1)),
-        tap && ready && !pending ? HStack({ padding: { top: 33, trailing: 20 }, ...FULL, frameAlign: "topTrailing" }, refreshKey()) : null);
+        tap && ready && !pending ? HStack({ padding: { top: 33, trailing: 20 }, ...FULL, frameAlign: "topTrailing" }, refreshKey(1)) : null);
     }
     if (f === "medium") {
       // Dream Pickleball at the left, so that Refresh has the top right corner. The rows of both sides share their lines.
       const left = W - 40 - 136 - 24, net = 20 + left + 11;
-      const column = (side, width, count, gain, top) => VStack({ align: "leading", spacing: 0, width, height: 122 }, top, Spacer({ minLength: 0 }), HStack({ spacing: 6, height: 24, ...LEFT }, photo(side, 24), t(SIDES[side].name, 13, "semibold", LEFT)),
+      const column = (side, width, count, gain, top) => VStack({ align: "leading", spacing: 0, width, height: 122 }, top, Spacer({ minLength: 0 }), HStack({ spacing: 6, height: 24, ...LEFT }, photo(side, 24), t(SIDES[side].name, 13, "semibold", { color: LOOK[side].ink, ...LEFT })),
         rows(side, i => Link(ACCOUNTS[i].url, rowOf(ctx, v, i, 13, 32, count, gain))));
-      return root(block(net, 20, 1, H - 40, NET),
+      return root(block(net, 0, W - net, H, LOOK[0].ground),
         HStack({ align: "top", spacing: 24, padding: 20, ...FULL }, column(1, left, 48, 34, null), column(0, 136, 46, 34, status(ctx, v, "leading"))));
     }
-    const wide = f === "extraWide", w = wide ? W / 2 : W;
-    return root(block(20, 163, w - 40, 1, NET),
-      wide ? HStack({ spacing: 40, padding: 20, ...FULL }, channels(ctx, v, false), platforms(ctx, true, status(ctx, v, "trailing")))
-        : VStack({ align: "leading", spacing: 0, padding: 20, ...FULL }, channels(ctx, v), f === "extraLarge" ? Spacer({ minLength: 0 }) : null, f === "extraLarge" ? platforms(ctx, false) : null));
+    const corner = HStack({ padding: { top: 16, trailing: 20 }, ...FULL, frameAlign: "topTrailing" }, HStack({ width: 100 }, status(ctx, v, "trailing", false)));
+    if (f === "extraWide") return root(HStack({ spacing: 0 }, poster(ctx, v, 1, W / 2, H, 24, { size: 200, x: W / 2 - 205, y: 148 }), poster(ctx, v, 0, W / 2, H, 24, { size: 170, x: W / 2 - 190, y: H - 190 })), corner);
+    const a = 175, b = 183, tall = f === "extraLarge";
+    return root(VStack({ spacing: 0, align: "leading" }, poster(ctx, v, 0, W, a, 24, { size: 104, x: W - 124, y: 55 }), poster(ctx, v, 1, W, b, 26, { size: 96, x: W - 109, y: 22 })),
+      tall ? [block(0, a + b, W, H - a - b, "#1E1E1E"), HStack({ padding: { horizontal: 20, top: a + b }, ...FULL, frameAlign: "leading" }, mix(ctx, W - 40))] : null, corner);
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
