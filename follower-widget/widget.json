@@ -1,0 +1,43 @@
+{
+ "skill": "f578aba9.57940a5f",
+ "harness": "1.1",
+ "name": "Channel Followers",
+ "prompt": "I want to see my followers for each channel that I have: Nonny Chonger on TikTok and YouTube, and Dream Pickleball on Facebook, YouTube and TikTok. How many followers I have in each account for each channel, and how many followers I've gained in the last 24 hours. Data from the upload-post connector. Tapping an account opens its profile.",
+ "look": {
+  "level": 3,
+  "style": "Split court",
+  "idea": "Followers and new ones on every account",
+  "hero": "Each channel's count on its side of the net",
+  "archetype": "board",
+  "palette": "court blue, white ink, yellow gains",
+  "type": "default, 13 to 28"
+ },
+ "hosts": [
+  "www.tiktok.com",
+  "www.youtube.com",
+  "www.facebook.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "upload-post",
+  "tools": [
+   "get_analytics"
+  ],
+  "reads": [
+   "get_analytics"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 60
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 120
+  }
+ ]
+}
