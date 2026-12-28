@@ -1,15 +1,15 @@
 {
- "skill": "f578aba9.57940a5f",
+ "skill": "f578aba9.0579db45",
  "harness": "1.1",
  "name": "Channel Followers",
- "prompt": "I want to see my followers for each channel that I have: Nonny Chonger on TikTok and YouTube, and Dream Pickleball on Facebook, YouTube and TikTok. How many followers I have in each account for each channel, and how many followers I've gained in the last 24 hours. Data from the upload-post connector. Tapping an account opens its profile.",
+ "prompt": "I want to see my followers for each channel that I have: Nonny Chonger on TikTok and YouTube, and Dream Pickleball on Facebook, YouTube and TikTok. How many followers I have in each account for each channel, and how many followers I've gained in the last 24 hours. Data from the upload-post connector. Tapping an account opens its profile. Include the profile photo of each channel.",
  "look": {
   "level": 3,
-  "style": "Split court",
+  "style": "Black and white",
   "idea": "Followers and new ones on every account",
-  "hero": "Each channel's count on its side of the net",
+  "hero": "Each channel's photo with its count",
   "archetype": "board",
-  "palette": "court blue, white ink, yellow gains",
+  "palette": "black, white ink, gray",
   "type": "default, 13 to 28"
  },
  "hosts": [

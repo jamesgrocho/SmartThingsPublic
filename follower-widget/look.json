@@ -1,8 +1,67 @@
-{"level": 3, "use": "personal", "core": "Followers of each account (Nonny Chonger: TikTok, YouTube; Dream Pickleball: Facebook, YouTube, TikTok) and followers gained in the last 24 hours for each", "asked": "", "theme": false, "build": "mail",
-"things": ["scoreboard", "court with a net", "growth bars", "ticket counter", "player cards", "podium"],
-"ideas": [
-{"name": "Split court", "body": "deep blue ground halved by one white net line, a side for each channel", "holds": "each side holds one channel: its total and its accounts", "detail": "no ball, paddle or kitchen lines", "own": false, "ground": "#123C8C, #FFFFFF, #C8F04A, #0C2A66", "type": "rounded", "rows": "platform name, count, lime gain", "fit": 5, "calm": false},
-{"name": "Growth bars", "body": "dark green ground, a horizontal bar behind each account", "holds": "bar length is the account's share of followers", "detail": "no axis", "own": false, "ground": "#0E3B2E, #FFFFFF, #7BE3A8, #0A2A21", "type": "default", "rows": "bar with name and count over it", "fit": 3, "calm": false},
-{"name": "Score tiles", "body": "coral ground, one dark tile for each account", "holds": "a tile holds count and gain", "detail": "no hinge or flip shadow", "own": false, "ground": "#FF7A59, #1B1B1F, #FFFFFF, #7A2E1C", "type": "rounded", "rows": "grid of tiles", "fit": 3, "calm": false},
-{"name": "White ledger", "body": "white card, ink and gray text, one green", "holds": "gain in green at the right of each count", "detail": "no boxes", "own": false, "ground": "#FFFFFF, #15171A, #6B7078, #1E7B34, #15171A", "type": "default", "rows": "name, count, gain", "fit": 4, "calm": true}
-]}
+{
+ "level": 3,
+ "use": "personal",
+ "core": "Followers of each account (Nonny Chonger: TikTok, YouTube; Dream Pickleball: Facebook, YouTube, TikTok) and followers gained in the last 24 hours for each",
+ "asked": "black and white, with the profile photo, not blue",
+ "theme": false,
+ "build": "mail",
+ "things": [
+  "scoreboard",
+  "court with a net",
+  "growth bars",
+  "ticket counter",
+  "player cards",
+  "podium"
+ ],
+ "ideas": [
+  {
+   "name": "Split court",
+   "body": "deep blue ground halved by one white net line, a side for each channel",
+   "holds": "each side holds one channel: its total and its accounts",
+   "detail": "no ball, paddle or kitchen lines",
+   "own": false,
+   "ground": "#123C8C, #FFFFFF, #C8F04A, #0C2A66",
+   "type": "rounded",
+   "rows": "platform name, count, lime gain",
+   "fit": 5,
+   "calm": false
+  },
+  {
+   "name": "Growth bars",
+   "body": "dark green ground, a horizontal bar behind each account",
+   "holds": "bar length is the account's share of followers",
+   "detail": "no axis",
+   "own": false,
+   "ground": "#0E3B2E, #FFFFFF, #7BE3A8, #0A2A21",
+   "type": "default",
+   "rows": "bar with name and count over it",
+   "fit": 3,
+   "calm": false
+  },
+  {
+   "name": "Score tiles",
+   "body": "coral ground, one dark tile for each account",
+   "holds": "a tile holds count and gain",
+   "detail": "no hinge or flip shadow",
+   "own": false,
+   "ground": "#FF7A59, #1B1B1F, #FFFFFF, #7A2E1C",
+   "type": "rounded",
+   "rows": "grid of tiles",
+   "fit": 3,
+   "calm": false
+  },
+  {
+   "name": "White ledger",
+   "body": "white card, ink and gray text, one green",
+   "holds": "gain in green at the right of each count",
+   "detail": "no boxes",
+   "own": false,
+   "ground": "#FFFFFF, #15171A, #6B7078, #1E7B34, #15171A",
+   "type": "default",
+   "rows": "name, count, gain",
+   "fit": 4,
+   "calm": true
+  }
+ ],
+ "ownLook": true
+}
