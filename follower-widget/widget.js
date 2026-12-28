@@ -90,22 +90,27 @@ const rows = (side, make) => ACCOUNTS.map((a, i) => (a.side === side ? make(i) :
 
 // Large and up: 1 poster for each channel. Its logo is drawn big, and each count stands right under its platform.
 const chip = (ctx, v, side) => { const g = v.sum(v.gain, side), L = LOOK[side];
-  return t(g == null ? v.caption : plus(ctx, g) + " in " + v.time, 13, "semibold", { color: L.ground, background: L.ink, cornerRadius: 8, height: 24, padding: { horizontal: 8 }, contentTransition: "numericText" }); };
-const poster = (ctx, v, side, w, h, top, art) => { const L = LOOK[side];
+  return t(g == null ? v.caption : plus(ctx, g) + " · " + v.time.replace(" ", ""), 13, "semibold", { color: L.ground, background: L.ink, cornerRadius: 8, height: 24, padding: { horizontal: 8 }, contentTransition: "numericText" }); };
+// All panels share 1 grid: 20 at the sides, 3 equal columns, and TikTok, YouTube, Facebook always in this order.
+const COLUMNS = [[0, 1], [4, 3, 2]];
+const poster = (ctx, v, side, w, h, [top, under, over], art) => { const L = LOOK[side];
   return ZStack({ align: "topLeading", width: w, height: h, frameAlign: "topLeading", background: L.ground },
     ZStack({ width: art.size, height: art.size, offset: { x: art.x, y: art.y } }, side ? shape(MOON, art.size, LIME) : photo(0, art.size)),
     VStack({ align: "leading", spacing: 0, padding: { top, leading: 20 }, height: h, width: w, frameAlign: "topLeading" },
       HStack({ spacing: 8, height: 24 }, t(SIDES[side].name, 15, "semibold", { color: L.ink }), chip(ctx, v, side)),
+      Spacer({ minLength: 0, height: under }),
       t(num(ctx, v.sum(ctx.state.n, side)), 48, "bold", { color: L.ink, height: 58, contentTransition: "numericText", accentable: true }),
-      HStack({ spacing: 0 }, rows(side, i => Link(ACCOUNTS[i].url, VStack({ align: "leading", spacing: 6, width: i === 2 ? 114 : 94, height: 46, frameAlign: "leading" },
-        t(ACCOUNTS[i].name, 15, "regular", { color: L.gray }), HStack({ spacing: 4 }, t(num(ctx, ctx.state.n[i]), 15, "bold", { color: L.ink, contentTransition: "numericText" }), gainText(ctx, v.gain[i], 15, side, v.gain[i] > 0 ? { weight: "bold" } : {}))))))));
+      Spacer({ minLength: 0, height: over }),
+      HStack({ spacing: 0 }, COLUMNS[side].map(i => Link(ACCOUNTS[i].url, VStack({ align: "leading", spacing: 6, width: (w - 40) / 3, height: 42, frameAlign: "leading" },
+        t(ACCOUNTS[i].name, 15, "regular", { color: L.gray }), HStack({ spacing: 4 }, t(num(ctx, ctx.state.n[i]), 15, "bold", { color: L.ink, contentTransition: "numericText", fixedSize: true }), gainText(ctx, v.gain[i], 15, side, { minScale: 0.7, ...(v.gain[i] > 0 ? { weight: "bold" } : {}) }))))))));
 };
 // 1 bar, split by platform.
 const mix = (ctx, w) => {
-  const s = ctx.state, FILL = ["#FFFFFF", "#9A9A9A", "#5E5E5E"], by = ["Facebook", "TikTok", "YouTube"].map((name, k) => ({ name, fill: FILL[k], n: s.n.reduce((a, n, i) => (ACCOUNTS[i].name === name && n != null ? (a ?? 0) + n : a), null) }));
-  const all = by.reduce((a, b) => a + (b.n ?? 0), 0), room = w - 8;
-  return VStack({ align: "leading", spacing: 12, ...LEFT }, t("Where they follow you", 15, "semibold"),
-    HStack({ spacing: 4, height: 32, ...LEFT }, by.map(b => RoundedRectangle({ radius: 6, fill: b.fill, height: 32, width: all ? Math.max(6, (room - 6) * (b.n ?? 0) / all) : room / 3 }))),
+  const s = ctx.state, FILL = ["#9A9A9A", "#5E5E5E", "#FFFFFF"], by = ["TikTok", "YouTube", "Facebook"].map((name, k) => ({ name, fill: FILL[k], n: s.n.reduce((a, n, i) => (ACCOUNTS[i].name === name && n != null ? (a ?? 0) + n : a), null) }));
+  const all = by.reduce((a, b) => a + (b.n ?? 0), 0), room = w - 8, wide = by.map(b => (all ? Math.max(8, room * (b.n ?? 0) / all) : room / 3)), most = wide.indexOf(Math.max(...wide));
+  wide[most] += room - wide.reduce((x, y) => x + y, 0);   // the bar ends at the margin
+  return VStack({ align: "leading", spacing: 14, ...LEFT }, t("Where they follow you", 15, "semibold"),
+    HStack({ spacing: 4, height: 32, ...LEFT }, by.map((b, k) => RoundedRectangle({ radius: 6, fill: b.fill, height: 32, width: wide[k] }))),
     HStack({ spacing: 0 }, by.map(b => VStack({ align: "leading", spacing: 6, width: w / 3 }, HStack({ spacing: 6 }, Circle({ fill: b.fill, width: 8, height: 8 }), t(b.name, 15, "regular", { color: GRAY })), t(num(ctx, b.n), 17, "bold", { contentTransition: "numericText" })))));
 };
 
@@ -156,9 +161,10 @@ widget = {
         HStack({ align: "top", spacing: 24, padding: 20, ...FULL }, column(1, left, 48, 34, null), column(0, 136, 46, 34, status(ctx, v, "leading"))));
     }
     const corner = HStack({ padding: { top: 16, trailing: 20 }, ...FULL, frameAlign: "topTrailing" }, HStack({ width: 100 }, status(ctx, v, "trailing", false)));
-    if (f === "extraWide") return root(HStack({ spacing: 0 }, poster(ctx, v, 1, W / 2, H, 24, { size: 200, x: W / 2 - 205, y: 148 }), poster(ctx, v, 0, W / 2, H, 24, { size: 170, x: W / 2 - 190, y: H - 190 })), corner);
-    const a = 175, b = 183, tall = f === "extraLarge";
-    return root(VStack({ spacing: 0, align: "leading" }, poster(ctx, v, 0, W, a, 24, { size: 104, x: W - 124, y: 55 }), poster(ctx, v, 1, W, b, 26, { size: 96, x: W - 109, y: 22 })),
+    if (f === "extraWide") return root(HStack({ spacing: 0 }, poster(ctx, v, 1, W / 2, H, [22, 6, 18], { size: 170, x: W / 2 - 176, y: 178 }), poster(ctx, v, 0, W / 2, H, [22, 6, 18], { size: 146, x: W / 2 - 166, y: 190 })), corner);
+    const tall = f === "extraLarge", a = tall ? 194 : H / 2, b = a, gaps = tall ? [22, 6, 18] : [20, 2, 11], disc = tall ? 106 : 98, foot = gaps[0] + 24 + gaps[1] + 58 + gaps[2] + 42;
+    // The disc stands on the last line of its panel. The crescent runs from the name to the foot of the number.
+    return root(VStack({ spacing: 0, align: "leading" }, poster(ctx, v, 0, W, a, gaps, { size: disc, x: W - 20 - disc, y: foot - disc }), poster(ctx, v, 1, W, b, gaps, { size: 90, x: W - 103, y: gaps[0] - 7 })),
       tall ? [block(0, a + b, W, H - a - b, "#1E1E1E"), HStack({ padding: { horizontal: 20, top: a + b }, ...FULL, frameAlign: "leading" }, mix(ctx, W - 40))] : null, corner);
   },
   extraWide: ctx => widget.render(ctx),
