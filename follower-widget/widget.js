@@ -14,7 +14,7 @@ const SIDES = [
   { name: "NonnyChonger", input: { profileUsername: "NonnyChonger", platforms: ["tiktok", "youtube"] } },
   { name: "Dream Pickleball", input: { profileUsername: "DreamPickleball", platforms: ["facebook", "youtube", "tiktok"], pageId: "932493989944105" } },
 ];
-const HOUR = 3600000, EVERY = 60;
+const HOUR = 3600000, EVERY = 30;
 const PERIODS = { "24 hours": 24, "7 days": 168, "30 days": 720 };
 
 // Side 0 is black on white, side 1 white on black.
@@ -52,6 +52,50 @@ const keepLog = (s, now) => {
   else s.n.forEach((n, i) => { if (last[i + 1] == null) last[i + 1] = n; });
   let kept = -Infinity;
   s.log = s.log.filter(([at]) => { if (now - at > 32 * 24 * HOUR) return false; if (now - at < 26 * HOUR || at - kept >= 20 * HOUR) { kept = at; return true; } return false; });
+};
+
+// Videos and comments. A run has 8 calls and 2 go to the followers, so each run reads 1 group of accounts, in turn.
+// s.v has a list of videos for each account, s.p the newest Facebook posts of any kind (memes get comments too), s.c the comments.
+const ask = async (tool, input) => { try { return (await connector.call(tool, input)).data; } catch (e) { console.log(tool + ": " + e.message); return null; } };
+const userOf = i => SIDES[ACCOUNTS[i].side].input.profileUsername;
+const when = x => { const n = typeof x === "number" ? (x < 1e12 ? x * 1000 : x) : Date.parse(String(x ?? "").replace(/\+0000$/, "Z")); return Number.isFinite(n) ? n : null; };
+const clean = x => String(x ?? "").replace(/#[^\s#]+/g, "").replace(/\s+/g, " ").trim();
+const safe = (i, url) => { const u = String(url ?? "").split("?utm_")[0], host = ACCOUNTS[i].url.split("/").slice(0, 3).join("/") + "/"; return u.startsWith(host) ? u : ACCOUNTS[i].url; };
+const listVideos = async (s, i) => {
+  const key = ACCOUNTS[i].key, d = await ask("get_media", { user: userOf(i), platform: key, limit: key === "tiktok" ? 3 : key === "youtube" ? 8 : 12 });
+  if (!Array.isArray(d?.media)) return;
+  const item = m => { const old = s.v[i].find(x => x.id === m.id); return { id: String(m.id), x: clean(m.caption).slice(0, 200), at: when(m.timestamp), u: safe(i, m.permalink), n: old?.n ?? null, c: old?.c ?? 0 }; };
+  s.v[i] = d.media.filter(m => m?.id && m.media_type === "VIDEO").slice(0, key === "youtube" ? 8 : 3).map(item);
+  if (key === "facebook") s.p = d.media.filter(m => m?.id).slice(0, 8).map(m => ({ id: String(m.id), u: safe(i, m.permalink) }));
+};
+const count = x => { const n = Number(x); return x != null && Number.isFinite(n) ? n : null; };
+const youtubeViews = async s => {
+  const all = [...s.v[1], ...s.v[3]];
+  if (!all.length) return;
+  const d = await ask("youtube_read", { action: "videos", user: "DreamPickleball", params: { ids: all.map(x => x.id).join(","), parts: "statistics" } });
+  for (const y of Array.isArray(d?.items) ? d.items : []) { const x = all.find(o => o.id === y?.id); if (x) { x.n = count(y.statistics?.viewCount) ?? x.n; x.c = count(y.statistics?.commentCount) ?? x.c; } }
+};
+const postViews = async (s, i) => Promise.all(s.v[i].slice(0, 3).map(async x => {
+  const m = (await ask("get_post_analytics", { platformPostId: x.id, platform: ACCOUNTS[i].key, user: userOf(i) }))?.platforms?.[ACCOUNTS[i].key]?.post_metrics;
+  if (m) { x.n = count(m.views) ?? x.n; x.c = count(m.comments) ?? x.c; }
+}));
+const readComments = async (s, i, post) => {
+  if (!post) return;
+  const d = await ask("get_post_comments", { user: userOf(i), platform: ACCOUNTS[i].key, postId: post.id, limit: 5 });
+  if (!Array.isArray(d?.comments)) return;
+  const fresh = d.comments.map(c => { const a = c?.author ?? c?.from ?? c?.username ?? c?.user;
+    return { a: i, id: String(c?.id ?? ""), x: String(c?.text ?? c?.message ?? "").replace(/\s+/g, " ").trim().slice(0, 120), by: String((typeof a === "object" ? a?.name ?? a?.username : a) ?? "").replace(/^@/, "").slice(0, 24), at: when(c?.published_at ?? c?.timestamp ?? c?.created_time ?? c?.created_at ?? c?.create_time), u: post.u }; }).filter(c => c.id && c.x);
+  s.c = [...fresh, ...s.c.filter(c => !fresh.some(f => f.id === c.id))].sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, 12);
+};
+const talked = list => list.find(x => x.c > 0);
+const feed = async s => {
+  const job = s.job;
+  s.job = job % 4 + 1;
+  if (job === 0) { await Promise.all([0, 1, 2, 3, 4].map(i => listVideos(s, i))); await youtubeViews(s); }
+  if (job === 1) { await postViews(s, 0); await postViews(s, 4); }
+  if (job === 2) { await listVideos(s, 2); await postViews(s, 2); const n = s.p.length || 1; await Promise.all([0, 1].map(k => readComments(s, 2, s.p[(s.look + k) % n]))); s.look = (s.look + 2) % n; }
+  if (job === 3) { await Promise.all([listVideos(s, 1), listVideos(s, 3)]); await youtubeViews(s); await Promise.all([1, 3].map(i => readComments(s, i, talked(s.v[i])))); }
+  if (job === 4) { await Promise.all([listVideos(s, 0), listVideos(s, 4)]); await Promise.all([0, 4].map(i => readComments(s, i, talked(s.v[i])))); }
 };
 
 // Gains against the newest log row that is as old as the period, else the oldest one. The caption names the real span.
@@ -93,33 +137,35 @@ const chip = (ctx, v, side) => { const g = v.sum(v.gain, side), L = LOOK[side];
   return t(g == null ? v.caption : plus(ctx, g) + " · " + v.time.replace(" ", ""), 13, "semibold", { color: L.ground, background: L.ink, cornerRadius: 8, height: 24, padding: { horizontal: 8 }, contentTransition: "numericText" }); };
 // All panels share 1 grid: 20 at the sides, 3 equal columns, and TikTok, YouTube, Facebook always in this order.
 const COLUMNS = [[0, 1], [4, 3, 2]];
+const mark = side => ZStack({ width: 28, height: 28, clip: "circle", label: side ? "Dream Pickleball" : "NonnyChonger" }, Circle({ fill: side ? "#383844" : "#16EC12", width: 28, height: 28 }), side ? shape(MOON, 28, LIME) : shape(HEAD, 28, "#000000"));
+const ago = (ctx, at) => { if (!at) return ""; const m = Math.max(1, Math.round((ctx.now - at) / 60000)); return m < 60 ? m + "m" : m < 48 * 60 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"; };
+const row2 = (ctx, i, url, title, meta, height, end, lines = height > 60 ? 2 : 1) => Link(url, HStack({ spacing: 12, height, maxWidth: "infinity" }, mark(ACCOUNTS[i].side),
+  VStack({ align: "leading", spacing: 4, ...LEFT }, t(title, 13, "semibold", { ...LEFT, lineLimit: lines }), t(meta.filter(Boolean).join(" · "), 13, "regular", { color: GRAY, ...LEFT })), end));
+const videoRows = (ctx, height) => ctx.state.v.flatMap((list, i) => list.slice(0, 3).map(x => ({ ...x, i }))).sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).map(x =>
+  row2(ctx, x.i, x.u, x.x || "Untitled", [ACCOUNTS[x.i].name, ago(ctx, x.at)], height, VStack({ align: "trailing", spacing: 4, width: 56 }, t(num(ctx, x.n), 13, "bold", { monospacedDigit: true }), t("views", 13, "regular", { color: GRAY }))));
+const commentRows = (ctx, height) => ctx.state.c.map(c => row2(ctx, c.a, c.u, c.x, [c.by, ACCOUNTS[c.a].name, ago(ctx, c.at)], height, null));
+const TABS = { followers: ["Followers", "Followers, selected"], videos: ["Videos", "Videos, selected"], comments: ["Comments", "Comments, selected"] };
+const tab = (to, on, o = {}) => Button({ action: "show", args: { to }, label: on ? TABS[to][1] : TABS[to][0] }, t(TABS[to][0], 13, on ? "bold" : "regular", { color: INK, background: on ? "#1E1E1E" : "#3A3A3A", height: 32, clip: "capsule", border: on ? { color: INK, width: 2 } : undefined, ...o }));
+// The rows fill the room: h is the height for the header and n rows.
+const feedList = (ctx, what, h, n, top, ...head) => { const rows = (what === "videos" ? videoRows : commentRows)(ctx, Math.floor((h - top) / n));
+  return rows.length ? List({ id: what, spacing: 0 }, Header({ height: top }, ...head), rows) : VStack({ spacing: 0, align: "leading", ...FULL }, HStack({ height: top, spacing: 8 }, ...head), VStack({ ...FULL }, t(what === "videos" ? "No videos yet" : "No comments yet", 15, "regular", { color: GRAY }))); };
 const poster = (ctx, v, side, w, h, [top, under, over], art) => { const L = LOOK[side];
   return ZStack({ align: "topLeading", width: w, height: h, frameAlign: "topLeading", background: L.ground },
     ZStack({ width: art.size, height: art.size, offset: { x: art.x, y: art.y } }, side ? shape(MOON, art.size, LIME) : photo(0, art.size)),
     VStack({ align: "leading", spacing: 0, padding: { top, leading: 20 }, height: h, width: w, frameAlign: "topLeading" },
       HStack({ spacing: 8, height: 24 }, t(SIDES[side].name, 15, "semibold", { color: L.ink }), chip(ctx, v, side)),
       Spacer({ minLength: 0, height: under }),
-      t(num(ctx, v.sum(ctx.state.n, side)), 48, "bold", { color: L.ink, height: 58, contentTransition: "numericText", accentable: true }),
+      t(num(ctx, v.sum(ctx.state.n, side)), 34, "bold", { color: L.ink, height: 42, contentTransition: "numericText", accentable: true }),
       Spacer({ minLength: 0, height: over }),
       HStack({ spacing: 0 }, COLUMNS[side].map(i => Link(ACCOUNTS[i].url, VStack({ align: "leading", spacing: 6, width: (w - 40) / 3, height: 42, frameAlign: "leading" },
         t(ACCOUNTS[i].name, 15, "regular", { color: L.gray }), HStack({ spacing: 4 }, t(num(ctx, ctx.state.n[i]), 15, "bold", { color: L.ink, contentTransition: "numericText", fixedSize: true }), gainText(ctx, v.gain[i], 15, side, { minScale: 0.7, ...(v.gain[i] > 0 ? { weight: "bold" } : {}) }))))))));
 };
-// 1 bar, split by platform.
-const mix = (ctx, w) => {
-  const s = ctx.state, FILL = ["#9A9A9A", "#5E5E5E", "#FFFFFF"], by = ["TikTok", "YouTube", "Facebook"].map((name, k) => ({ name, fill: FILL[k], n: s.n.reduce((a, n, i) => (ACCOUNTS[i].name === name && n != null ? (a ?? 0) + n : a), null) }));
-  const all = by.reduce((a, b) => a + (b.n ?? 0), 0), room = w - 8, wide = by.map(b => (all ? Math.max(8, room * (b.n ?? 0) / all) : room / 3)), most = wide.indexOf(Math.max(...wide));
-  wide[most] += room - wide.reduce((x, y) => x + y, 0);   // the bar ends at the margin
-  return VStack({ align: "leading", spacing: 14, ...LEFT }, t("Where they follow you", 15, "semibold"),
-    HStack({ spacing: 4, height: 32, ...LEFT }, by.map((b, k) => RoundedRectangle({ radius: 6, fill: b.fill, height: 32, width: wide[k] }))),
-    HStack({ spacing: 0 }, by.map(b => VStack({ align: "leading", spacing: 6, width: w / 3 }, HStack({ spacing: 6 }, Circle({ fill: b.fill, width: 8, height: 8 }), t(b.name, 15, "regular", { color: GRAY })), t(num(ctx, b.n), 17, "bold", { contentTransition: "numericText" })))));
-};
-
 widget = {
   layout: 2,
-  initialState: { n: [null, null, null, null, null], got: [0, 0], log: [], turn: 0, byTap: null, tapInput: null, tapUntil: 0 },
+  initialState: { n: [null, null, null, null, null], got: [0, 0], log: [], turn: 0, byTap: null, tapInput: null, tapUntil: 0, v: [[], [], [], [], []], p: [], c: [], job: 0, look: 0, page: "followers", feed: "videos" },
   settings: { timePeriod: { title: "Time period", type: "list", choices: ["24 hours", "7 days", "30 days"], default: "24 hours" } },
   refreshMinutes: EVERY,
-  leftOut: { small: ["refresh"] },
+  leftOut: { small: ["refresh", "show"], medium: ["show"] },
   async load(ctx) {
     const s = ctx.state, first = s.byTap ? s.turn : 0;
     const r = await read(ctx, "get_analytics", SIDES[first].input);
@@ -129,12 +175,14 @@ widget = {
     // The second channel goes along, unless each read needs its own tap. If it fails, its last counts stay.
     if (!s.byTap) try { take(s, 1 - first, await connector.call("get_analytics", SIDES[1 - first].input), ctx.now); } catch (e) { console.log(e.message); }
     keepLog(s, ctx.now);
+    if (!s.byTap) await feed(s);
   },
   timeline(ctx) {
     const s = ctx.state, oldest = Math.min(...s.got);
     return [s.tapUntil, oldest ? oldest + 2 * EVERY * 60000 + 1000 : 0].filter(at => at > ctx.now).sort((a, b) => a - b).map(at => ({ at, state: {} }));
   },
-  actions: { async refresh(ctx) { ctx.isTap = true; return widget.load(ctx); } },
+  actions: { async refresh(ctx) { ctx.isTap = true; return widget.load(ctx); },
+    async show(ctx, args) { ctx.state[ctx.family === "large" ? "page" : "feed"] = args.to; } },
   render(ctx) {
     const v = view(ctx), f = ctx.family, W = ctx.width, H = ctx.height, s = ctx.state;
     const root = (...kids) => ZStack({ align: "topLeading", containerBackground: { linear: [GROUND, GROUND] }, tint: INK, color: INK, fullBleed: true, padding: 0, ...FULL }, kids);
@@ -161,11 +209,20 @@ widget = {
         HStack({ align: "top", spacing: 24, padding: 20, ...FULL }, column(1, left, 48, 34, null), column(0, 136, 46, 34, status(ctx, v, "leading"))));
     }
     const corner = HStack({ padding: { top: 16, trailing: 20 }, ...FULL, frameAlign: "topTrailing" }, HStack({ width: 100 }, status(ctx, v, "trailing", false)));
-    if (f === "extraWide") return root(HStack({ spacing: 0 }, poster(ctx, v, 1, W / 2, H, [22, 6, 18], { size: 170, x: W / 2 - 176, y: 178 }), poster(ctx, v, 0, W / 2, H, [22, 6, 18], { size: 146, x: W / 2 - 166, y: 190 })), corner);
-    const tall = f === "extraLarge", a = tall ? 194 : H / 2, b = a, gaps = tall ? [22, 6, 18] : [20, 2, 11], disc = tall ? 106 : 98, foot = gaps[0] + 24 + gaps[1] + 58 + gaps[2] + 42;
-    // The disc stands on the last line of its panel. The crescent runs from the name to the foot of the number.
-    return root(VStack({ spacing: 0, align: "leading" }, poster(ctx, v, 0, W, a, gaps, { size: disc, x: W - 20 - disc, y: foot - disc }), poster(ctx, v, 1, W, b, gaps, { size: 90, x: W - 103, y: gaps[0] - 7 })),
-      tall ? [block(0, a + b, W, H - a - b, "#1E1E1E"), HStack({ padding: { horizontal: 20, top: a + b }, ...FULL, frameAlign: "leading" }, mix(ctx, W - 40))] : null, corner);
+    // Each poster is 148 tall. The logo stands clear of Refresh and of the platform names.
+    const wide = f === "extraWide", big = f === "large", P = 148, gaps = [14, 2, 8], foot = P - 16;
+    const panel = (side, w) => poster(ctx, v, side, w, P, gaps, side ? { size: 76, x: w - 89, y: gaps[0] - 6 } : { size: 80, x: w - 100, y: foot - 80 });
+    if (big) {
+      const what = s.byTap || s.tapUntil > ctx.now ? "followers" : s.page, bar = HStack({ spacing: 8, maxWidth: "infinity" }, ["followers", "videos", "comments"].map(to => tab(to, what === to, { maxWidth: "infinity" })));
+      const foot = VStack({ spacing: 0, padding: { bottom: 16, horizontal: 20 }, ...FULL, frameAlign: "bottom" }, bar);
+      if (what === "followers") return root(VStack({ spacing: 0 }, panel(0, W), panel(1, W)), block(0, 2 * P, W, H - 2 * P, "#1E1E1E"), foot, corner);
+      return root(block(0, 0, W, H, "#1E1E1E"), VStack({ spacing: 10, padding: { top: 12, horizontal: 20, bottom: 16 }, ...FULL },
+        feedList(ctx, what, H - 70, 4, 32, t(what === "videos" ? "Recent videos" : "Recent comments", 15, "semibold", { minScale: 0.8, ...LEFT })), bar));
+    }
+    const top = wide ? P : 2 * P, what = s.feed;
+    return root(VStack({ spacing: 0, align: "leading" }, wide ? HStack({ spacing: 0 }, panel(1, W / 2), panel(0, W / 2)) : [panel(0, W), panel(1, W)],
+      VStack({ spacing: 0, width: W, height: H - top, padding: { top: 12, horizontal: 20, bottom: 14 }, background: "#1E1E1E" },
+        feedList(ctx, what, H - top - 26, wide ? 3 : 4, 40, HStack({ spacing: 8, ...LEFT }, tab("videos", what === "videos", { width: 72 }), tab("comments", what === "comments", { width: 92 }))))), corner);
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
