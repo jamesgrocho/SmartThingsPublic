@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tablekeep</title>
+<meta name="claude:search" content="Tablekeep is a small relational database app with bases, tables, typed fields, linked records, formulas and rollups, shown as a grid, board, calendar or gallery. People add and edit records, filter, sort and group them, import CSV files, and save or restore backups in Google Drive. White pages under a red and black header. Also called a spreadsheet database, table builder or no-code database.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <strong class="brand">Tablekeep</strong>
+  <button id="basebtn" data-act="bases" aria-haspopup="true">Loading</button>
+  <span class="gap"></span>
+  <span id="save" role="status"></span>
+  <button id="undo" data-act="undo" title="Undo" aria-label="Undo" disabled><svg viewBox="0 0 20 20"><path d="M8 4 4 8l4 4M4 8h7a5 5 0 0 1 0 10H8"/></svg></button>
+  <button id="redo" data-act="redo" title="Redo" aria-label="Redo" disabled><svg viewBox="0 0 20 20"><path d="m12 4 4 4-4 4M16 8H9a5 5 0 0 0 0 10h3"/></svg></button>
+  <button id="bk" data-act="backup">Backups</button>
+  <claude-share></claude-share>
+</header>
+<nav id="tabs" aria-label="Tables"></nav>
+<div id="tools" role="toolbar" aria-label="View tools"></div>
+<div id="note" role="alert" hidden></div>
+<main id="main"><p class="wait">Loading your bases</p></main>
+<aside id="side" aria-label="Record" hidden></aside>
+<div id="pop" role="dialog" aria-label="Options" hidden></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<input id="file" type="file" hidden aria-label="Choose a file">
+<script src="core.js"></script>
+<script src="drive.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
