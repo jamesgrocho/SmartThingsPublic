@@ -1,8 +1,8 @@
 {
- "skill": "f578aba9.eaa1ae3a",
+ "skill": "97be1c24.518c03e0",
  "harness": "1.1",
  "name": "Channel Followers",
- "prompt": "I want to see my followers for each channel that I have: Nonny Chonger on TikTok and YouTube, and Dream Pickleball on Facebook, YouTube and TikTok. How many followers I have in each account for each channel, and how many followers I've gained in the last 24 hours. Recent videos and their views for each account, and recent comments too. Data from the upload-post connector. Tapping an account opens its profile. Include the profile photo of each channel.",
+ "prompt": "I want to see my followers for each channel that I have: Nonny Chonger on TikTok and YouTube, and Dream Pickleball on Facebook, YouTube and TikTok. How many followers I have in each account for each channel, and how many followers I've gained in the last 24 hours. Moonlit Pages on YouTube too. Recent videos and their views for each account, and recent comments too. Data from the upload-post connector. Tapping an account opens its profile. Include the profile photo of each channel.",
  "look": {
   "level": 3,
   "style": "Black and white posters",
@@ -31,6 +31,7 @@
   "reads": [
    "get_analytics",
    "get_media",
+   "get_post_comments",
    "youtube_read"
   ]
  },
